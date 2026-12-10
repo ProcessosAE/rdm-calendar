@@ -192,17 +192,20 @@ const FERIADOS_MOVEIS = new Set([
   '2030-03-04','2030-03-05','2030-04-19','2030-06-20',
 ]);
 
-const FREEZE_START = '2026-05-21';
-const FREEZE_END   = '2026-06-02';
+// Períodos de Freezing [início, fim], datas inclusivas
+const FREEZE_PERIODS = [
+  ['2026-05-21', '2026-06-02'],
+  ['2026-12-19', '2027-01-10']
+];
 
 function isFreezing(date) {
   const k = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
-  return k >= FREEZE_START && k <= FREEZE_END;
+  return FREEZE_PERIODS.some(([ini, fim]) => k >= ini && k <= fim);
 }
 
 function isFreezingStart(date) {
   const k = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
-  return k === FREEZE_START;
+  return FREEZE_PERIODS.some(([ini]) => k === ini);
 }
 
 const MONTHS_PT = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
