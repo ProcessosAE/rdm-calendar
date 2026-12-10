@@ -116,12 +116,22 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
   .stats-row { gap: 6px; }
   .stat-card { padding: 8px; gap: 4px; }
   .stat-label { font-size: 10px; }
-  .donut-wrap, .donut-wrap svg { width: 36px; height: 36px; }
-  .donut-pct { font-size: 8px; }
 }
 @media (max-width: 760px) {
   .stats-row { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
 }
+
+/* Cartões com barra de progresso */
+.stat-card, .filter-card { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 6px; padding: 10px; background: #fff; border: 1px solid #d1d5db; border-radius: 8px; }
+.filter-card { width: auto; flex: 1 1 160px; font-family: inherit; text-align: left; color: #1a1a1a; }
+.filter-card.active { border-color: #1a1a1a; box-shadow: inset 0 0 0 1px #1a1a1a; }
+.stat-label, .filter-name { font-size: 11px; font-weight: 400; color: #374151; margin: 0; }
+.card-row { display: flex; justify-content: space-between; align-items: baseline; }
+.stat-value, .stat-value-link, .filter-qty { font-size: 22px; font-weight: 700; line-height: 1.2; margin: 0; }
+.stat-value-link { background: none; border: none; padding: 0; font-family: inherit; }
+.card-pct { font-size: 11px; color: #4b5563; }
+.card-bar { display: block; height: 6px; border-radius: 99px; background: #e2e5ea; overflow: hidden; }
+.card-bar span { display: block; height: 6px; }
 </style>
 </head>
 <body>
@@ -307,11 +317,8 @@ function render() {
 
   const tipos = ['Todos', ...new Set(ISSUES.map(i => i.tipo).filter(Boolean).sort())];
 
-  const STAT_COLORS = { 'Prevista': '#f59e0b', 'Agendada': '#0052cc', 'Aplicada': '#059669', 'Reprovada': '#e74c3c', 'Cancelada': '#94a3b8' };
-  const TIPO_COLORS = { 'Todos': '#94a3b8', 'Emergencial': '#e74c3c', 'Express (Padrão)': '#0052cc', 'Normal': '#059669' };
-  const CIRC44 = 100.53;
-  const CIRC40 = 87.96;
-  function dashArray(pct, circ) { const f = Math.round((pct / 100) * circ * 10) / 10; return f + ' ' + Math.round((circ - f) * 10) / 10; }
+  const STAT_COLORS = { 'Prevista': '#d97706', 'Agendada': '#0052cc', 'Aplicada': '#047857', 'Reprovada': '#b91c1c', 'Cancelada': '#64748b' };
+  const TIPO_COLORS = { 'Todos': '#64748b', 'Emergencial': '#b91c1c', 'Express (Padrão)': '#0052cc', 'Normal': '#047857' };
 
   const statCards = [
     { label: 'Total no mês', value: stats.total, key: null, emoji: '📋', color: '#94a3b8' },
@@ -342,17 +349,16 @@ function render() {
     <div class="stats-row" style="grid-template-columns:repeat(6,1fr)">
       ${statCards.map(c => {
         const pct = stats.total > 0 && c.key ? Math.round((c.value / stats.total) * 100) : (c.key ? 0 : 100);
-        const da = dashArray(pct, CIRC44);
-        const donut = `<div class="donut-wrap"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="16" fill="none" stroke="#e0e0e0" stroke-width="5"/><circle cx="22" cy="22" r="16" fill="none" stroke="${c.color}" stroke-width="5" stroke-dasharray="${da}" stroke-linecap="round" transform="rotate(-90 22 22)"/></svg><div class="donut-pct">${pct}%</div></div>`;
         return `<div class="stat-card">
-          <div class="stat-left">
-            <div class="stat-label">${c.emoji} ${c.label}</div>
+          <div class="stat-label">${c.label}</div>
+          <div class="card-row">
             ${c.key && c.value > 0
-              ? `<span class="stat-value-link" data-status="${c.key}">${c.value}</span>`
-              : `<div class="stat-value">${c.value}</div>`
+              ? `<button type="button" class="stat-value-link" data-status="${c.key}" aria-label="Ver RDMs: ${c.label}">${c.value}</button>`
+              : `<span class="stat-value">${c.value}</span>`
             }
+            <span class="card-pct">${pct}%</span>
           </div>
-          ${donut}
+          <div class="card-bar" aria-hidden="true"><span style="width:${pct}%;background:${c.color}"></span></div>
         </div>`;
       }).join('')}
     </div>
@@ -368,17 +374,11 @@ function render() {
         const baseTot = ISSUES.filter(i => { const d = toLocalDateKey(i.start); if (!d) return false; const [y2,m2] = d.split('-').map(Number); return y2===year && m2-1===month; }).length;
         const pct = baseTot > 0 ? Math.round((qty / baseTot) * 100) : 0;
         const color = TIPO_COLORS[t] || '#94a3b8';
-        const da = dashArray(pct, CIRC40);
-        return `<div class="filter-card${activeFilter===t?' active':''}" data-tipo="${esc(t)}">
-          <div class="filter-info">
-            <div class="filter-name">${esc(t)}</div>
-            <div class="filter-qty">${qty}</div>
-          </div>
-          <div class="filter-donut">
-            <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="none" stroke="#e0e0e0" stroke-width="5"/><circle cx="20" cy="20" r="14" fill="none" stroke="${color}" stroke-width="5" stroke-dasharray="${da}" stroke-linecap="round" transform="rotate(-90 20 20)"/></svg>
-            <div class="filter-donut-pct">${pct}%</div>
-          </div>
-        </div>`;
+        return `<button type="button" class="filter-card${activeFilter===t?' active':''}" data-tipo="${esc(t)}" aria-pressed="${activeFilter===t}">
+          <span class="filter-name">${esc(t)}</span>
+          <span class="card-row"><span class="filter-qty">${qty}</span><span class="card-pct">${pct}%</span></span>
+          <span class="card-bar" aria-hidden="true"><span style="width:${pct}%;background:${color}"></span></span>
+        </button>`;
       }).join('')}
     </div>
 
